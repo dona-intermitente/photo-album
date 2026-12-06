@@ -223,25 +223,23 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ## T1-08 — Modal Estilos Globales: fondo estático, selector de color, variables CSS
 
-**Objetivo:** personalizar el fondo estático y el color de la aplicación, persistiendo las preferencias.
+**Objetivo:** personalizar el fondo estático , persistiendo las preferencias.
 
 ### Subtareas
 
-1. Crear modal `GlobalStyles` usando `dialog` de shadcn. (Todos los componentes shadcn necesarios ya están instalados en tareas previas: `dialog`, `button`, `input`, `label`, `toggle-group`, `separator`.)
+1. Crear modal `GlobalStyles` usando `popover` de shadcn. Agregar componentes shadcn necesarios: `npx shadcn@latest add switch label` (`popover`, `button`ya están instalados.)
 2. Selector de fondo estático: color sólido (`<input type="color">` o color-picker) aplicado como variable CSS en `:root` o contenedor raíz.
-3. Selector de color secundario/acento (opcional) para botones o tarjetas.
-4. Exponer variables CSS para `--background`, `--foreground`, `--accent`, etc., consumidas por Tailwind (`theme.extend.colors`).
-5. Guardar preferencias en el store de Zustand y en `localStorage`.
-6. Rehidratar estilos al iniciar la app (aplicar variables guardadas antes de renderizar la plataforma).
-7. Botón "Restablecer por defecto" para volver a los valores originales.
+3. Guardar preferencias en el store de Zustand y en `localStorage`.
+4. Rehidratar estilos al iniciar la app (aplicar variables guardadas antes de renderizar la plataforma).
+5. Botón "Restablecer por defecto" para volver a los valores originales.
 
 ### Componentes shadcn involucrados
 
-- `dialog`, `button`, `input`, `label`, `toggle-group`, `separator`.
+- `popover`, `button`, `switch`, `label`.
 
 ### Definition of Done
 
-- El fondo estático y el color se personalizan y se ven reflejados en toda la app.
+- El fondo estático y el color se personaliza.
 - Las preferencias persisten al recargar la página.
 - Existe una acción de restablecer valores por defecto.
 

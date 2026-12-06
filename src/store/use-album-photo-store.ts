@@ -15,6 +15,9 @@ interface AlbumPhotoState {
   deleteSelectedPhotos: () => void;
   setCurrentPageIndex: (index: number) => void;
   toggleSelectedPhoto: (photo: Photo) => void;
+  setPageBackgroundColor: (pageIndex: number, color?: string) => void;
+  setAllPagesBackgroundColor: (color?: string) => void;
+  resetAllPagesBackgroundColor: () => void;
 }
 
 const indexedDBStorage = {
@@ -103,6 +106,29 @@ export const useAlbumPhotoStore = create<AlbumPhotoState>()(
               : page,
           ),
           selectedPhotos: [],
+        })),
+
+      setPageBackgroundColor: (pageIndex: number, color?: string) =>
+        set((state) => ({
+          pages: state.pages.map((page, index) =>
+            index === pageIndex ? { ...page, backgroundColor: color } : page,
+          ),
+        })),
+
+      setAllPagesBackgroundColor: (color?: string) =>
+        set((state) => ({
+          pages: state.pages.map((page) => ({
+            ...page,
+            backgroundColor: color,
+          })),
+        })),
+
+      resetAllPagesBackgroundColor: () =>
+        set((state) => ({
+          pages: state.pages.map((page) => ({
+            ...page,
+            backgroundColor: undefined,
+          })),
         })),
     }),
     {

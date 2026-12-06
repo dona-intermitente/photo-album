@@ -74,7 +74,7 @@ function PageItem({
                 <ImageOffIcon size={40} className="text-muted-foreground" />
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {page.photos.length === 1 ? "1 foto" : `${page.photos.length} fotos`}
             </p>
           </div>
@@ -82,17 +82,16 @@ function PageItem({
 
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
+          variant="destructive"
+          size="icon-xs"
           disabled={!canDelete}
           aria-label={`Eliminar página ${displayNumber}`}
           onClick={(e) => {
             e.stopPropagation();
             onRequestDelete();
           }}
-          className="size-7 text-muted-foreground hover:text-destructive disabled:opacity-30"
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 />
         </Button>
       </div>
     </div>
@@ -148,8 +147,8 @@ export function PageManager({
         <PopoverContent side={side} align={align} className="w-80 p-4">
           <PopoverHeader>
             <PopoverTitle>Gestión de Páginas</PopoverTitle>
-            <PopoverDescription>
-              Arrastrá para reordenar o seleccioná una página.
+            <PopoverDescription className="text-xs text-muted-foreground text-balance">
+              Arrastra para reordenar o selecciona una página.
             </PopoverDescription>
           </PopoverHeader>
 
