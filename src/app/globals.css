@@ -82,7 +82,9 @@
   --sidebar-border: oklch(14.5% 0 0); /* #0a0a0a */
   --sidebar-ring: oklch(87% 0 0); /* #d4d4d4 */
   /* --- Dot-grid pattern knobs --- */
-  --pattern-dot-color: color-mix(in oklch, var(--foreground) 16%, transparent);
+  --pattern-bg-color: var(--background);
+  --pattern-dot-base: var(--foreground);
+  --pattern-dot-color: color-mix(in oklch, var(--pattern-dot-base) 50%, transparent);
   --pattern-dot-radius: 1px;
   --pattern-grid-size: 22px;
 
@@ -132,7 +134,7 @@
 }
 
 @utility bg-dots {
-  background-color: var(--background);
+  background-color: var(--pattern-bg-color, var(--background));
   background-image: var(--pattern-dots);
   background-size: var(--pattern-grid-size) var(--pattern-grid-size);
 }

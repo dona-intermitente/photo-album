@@ -149,7 +149,11 @@ export function ScrapbookBinder() {
             <CarouselContent className="h-full">
               {pages.map((page) => (
                 <CarouselItem key={page.id}>
-                  <ImageDropZone {...dropzone} photos={page.photos} />
+                  <ImageDropZone
+                    {...dropzone}
+                    photos={page.photos}
+                    backgroundColor={page.backgroundColor}
+                  />
                 </CarouselItem>
               ))}
             </CarouselContent>

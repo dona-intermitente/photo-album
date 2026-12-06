@@ -4,6 +4,7 @@ import { BookHeartIcon } from "@/components/icons/book-heart-icon";
 import { Button } from "@/components/ui/button";
 import { Layers, Palette, Upload } from "lucide-react";
 import { PageManager } from "@/components/photo-album/page-manager";
+import { GlobalStyles } from "@/components/photo-album/global-styles";
 
 export function FloatingDock() {
   return (
@@ -25,9 +26,15 @@ export function FloatingDock() {
             </Button>
           }
         />
-        <Button variant="ghost" size="icon" aria-label="Paleta y estilos">
-          <Palette />
-        </Button>
+        <GlobalStyles
+          side="right"
+          align="start"
+          trigger={
+            <Button variant="ghost" size="icon" aria-label="Paleta y estilos">
+              <Palette />
+            </Button>
+          }
+        />
       </div>
 
       <Button variant="ghost" size="icon" aria-label="Subir contenido">
