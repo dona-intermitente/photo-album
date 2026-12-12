@@ -1,6 +1,6 @@
-# Desglose de tareas — photo-album (12 tareas)
+# Desglose de tareas — photo-album (13 tareas)
 
-Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12).
+Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extensión T1-13.
 
 ## Decisiones técnicas asumidas (confirmar antes de empezar)
 
@@ -294,7 +294,43 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12).
 
 ---
 
-## T1-10 — Máquina de estados global de la aplicación
+## T1-10 — Modal Nuevo Álbum: reiniciar almacenamiento desde FloatingDock
+
+**Estado:** completada
+
+**Objetivo:** permitir al usuario iniciar un álbum nuevo desde cero eliminando todo el almacenamiento persistido actual (IndexedDB y cualquier residuo en `localStorage`), mediante un modal de confirmación disparado desde el botón de álbum en `FloatingDock` (`src/components/photo-album/floating-dock.tsx` L15-L17).
+
+### Subtareas
+
+1. Agregar en el store `useAlbumPhotoStore` (`src/store/use-album-photo-store.ts`) una acción de reinicio (por ejemplo `resetAlbum` / `clearAlbumStorage`) que:
+   - Elimine la clave persistida `"album-photo-storage"` en IndexedDB mediante `useAlbumPhotoStore.persist.clearStorage()` (que invoca `del` de `idb-keyval`) y limpie cualquier clave residual asociada en `localStorage` si existiera.
+   - Restablezca el estado en memoria a los valores iniciales por defecto: `pages: [createDefaultCoverPage()]`, `currentPageIndex: 0` y `selectedPhotos: []`.
+2. Crear el componente de modal de confirmación (por ejemplo `src/components/photo-album/new-album-dialog.tsx`) reutilizando `AlertDialog` de shadcn (`src/components/ui/alert-dialog.tsx`, ya instalado):
+   - Mostrar título y descripción claros advirtiendo que la acción es irreversible y eliminará todas las fotos, páginas, estilos y la portada personalizada actual.
+   - Incluir botón de cancelación ("Cancelar") y botón de confirmación destructivo ("Iniciar álbum nuevo") con estado de carga/deshabilitado mientras se ejecuta la limpieza asíncrona.
+3. Conectar el disparo del modal en `FloatingDock` (`src/components/photo-album/floating-dock.tsx`, botón de líneas 15-17 con `BookHeartIcon`):
+   - Envolver o vincular el `<Button variant="ghost" size="icon">` como `trigger` del modal de nuevo álbum (y ajustar su `aria-label` para reflejar la acción, por ejemplo `"Iniciar nuevo álbum"`).
+4. Manejar feedback y errores al confirmar:
+   - Al completar el reinicio, cerrar el modal, asegurar la vista en la portada (`currentPageIndex: 0`) y mostrar confirmación con `sonner` (`toast.success`).
+   - Si falla la limpieza en IndexedDB/`localStorage`, capturar el error, notificar con `toast.error` y mantener un estado consistente.
+5. Verificar flujo completo:
+   - Cancelar el modal conserva intactos portada, páginas, fotos y colores.
+   - Confirmar limpia `"album-photo-storage"` en IndexedDB, reinicia el álbum a la portada por defecto y al recargar la página el álbum permanece vacío sin restaurar datos previos.
+
+### Componentes shadcn involucrados
+
+- `alert-dialog`, `button`, `sonner` (todos ya instalados en `src/components/ui/`).
+
+### Definition of Done
+
+- Al hacer clic en el botón de `BookHeartIcon` en `FloatingDock` (`src/components/photo-album/floating-dock.tsx` L15-L17) se abre el modal de confirmación para iniciar un álbum nuevo.
+- Cancelar cierra el modal sin modificar el estado ni el almacenamiento.
+- Confirmar elimina la persistencia en IndexedDB (`album-photo-storage` vía `idb-keyval`) y cualquier residuo en `localStorage`, restablece el store al estado inicial con portada por defecto y notifica al usuario con `sonner`.
+- Al recargar la página tras confirmar, el álbum inicia limpio desde cero.
+
+---
+
+## T1-11 — Máquina de estados global de la aplicación
 
 **Objetivo:** orquestar los flujos: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE, con ramas de modales.
 
@@ -321,7 +357,7 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12).
 
 ---
 
-## T1-11 — Persistencia completa: portada, fotos, páginas, orden y estilos
+## T1-12 — Persistencia completa: portada, fotos, páginas, orden y estilos
 
 **Objetivo:** garantizar que todo el estado sobreviva al recargar la página con rehidratación al iniciar.
 
@@ -346,7 +382,7 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12).
 
 ---
 
-## T1-12 — Verificación funcional end-to-end de todos los flujos
+## T1-13 — Verificación funcional end-to-end de todos los flujos
 
 **Objetivo:** validar que los flujos definidos en `general-user-flow.md` y la portada del álbum funcionan de principio a fin.
 
@@ -382,4 +418,4 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12).
 
 ## Próximo paso sugerido
 
-Continuar con **T1-10 (Máquina de estados global de la aplicación)** una vez que valides visualmente la portada en el navegador.
+Continuar con **T1-11 (Máquina de estados global de la aplicación)** una vez que valides visualmente el modal de nuevo álbum en el navegador.

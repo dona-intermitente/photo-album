@@ -20,12 +20,23 @@ interface AlbumPhotoState {
   setAllPagesBackgroundColor: (color?: string) => void;
   resetAllPagesBackgroundColor: () => void;
   updateCover: (patch: Partial<AlbumCoverData>) => void;
+  resetAlbum: () => Promise<void>;
+}
+
+const ALBUM_STORAGE_KEY = "album-photo-storage";
+
+let storageQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueStorageOp<T>(op: () => Promise<T>): Promise<T> {
+  const next = storageQueue.then(op, op);
+  storageQueue = next.catch(() => {});
+  return next;
 }
 
 const indexedDBStorage = {
-  getItem: async (name: string) => (await get(name)) || null,
-  setItem: async (name: string, value: string) => await set(name, value),
-  removeItem: async (name: string) => await del(name),
+  getItem: (name: string) => enqueueStorageOp(async () => (await get(name)) || null),
+  setItem: (name: string, value: string) => enqueueStorageOp(() => set(name, value)),
+  removeItem: (name: string) => enqueueStorageOp(() => del(name)),
 };
 
 function createDefaultCoverPage(id = 0, backgroundColor?: string): Page {
@@ -198,9 +209,29 @@ export const useAlbumPhotoStore = create<AlbumPhotoState>()(
               : page,
           ),
         })),
+
+      resetAlbum: async () => {
+        await useAlbumPhotoStore.persist.clearStorage();
+
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage.removeItem(ALBUM_STORAGE_KEY);
+          } catch {
+            // Ignora errores de acceso a localStorage en entornos restringidos.
+          }
+        }
+
+        set({
+          pages: [createDefaultCoverPage()],
+          currentPageIndex: 0,
+          selectedPhotos: [],
+        });
+
+        await useAlbumPhotoStore.persist.clearStorage();
+      },
     }),
     {
-      name: "album-photo-storage",
+      name: ALBUM_STORAGE_KEY,
       storage: createJSONStorage(() => indexedDBStorage),
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<AlbumPhotoState> | undefined;
