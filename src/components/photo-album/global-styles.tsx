@@ -89,7 +89,6 @@ export function GlobalStyles({ trigger, side = "right", align = "start" }: Globa
                 id={colorInputId}
                 type="color"
                 value={currentColor}
-                disabled={!hasCustomColor}
                 onChange={(e) => handleColorChange(e.target.value)}
                 className="size-7 cursor-pointer rounded border border-border bg-transparent p-0.5 disabled:cursor-not-allowed disabled:opacity-40"
               />

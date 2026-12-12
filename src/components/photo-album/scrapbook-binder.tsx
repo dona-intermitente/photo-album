@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ImagePlusIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { ImagePlusIcon, PencilIcon, PlusIcon, TrashIcon } from "lucide-react";
 import { Card, CardContent, CardFooter } from "../ui/card";
 import {
   Carousel,
@@ -17,9 +17,13 @@ import { ImageDropZone } from "./image-drop-zone";
 import { toast } from "sonner";
 import { useDropzone } from "react-dropzone";
 import { ACCEPTED_FILE_TYPES, MAX_FILES } from "@/lib/constants";
+import { readImageAsPhoto } from "@/lib/read-image-file";
 import { useAlbumPhotoStore } from "@/store/use-album-photo-store";
 import { ToastRejections } from "./toast-rejections";
 import { ConfirmDeleted } from "./confirm-deleted";
+import { AlbumCover } from "./album-cover";
+import { CoverEditor } from "./cover-editor";
+import { useCoverPhotoUpload } from "./use-cover-photo-upload";
 
 export function ScrapbookBinder() {
   const [api, setApi] = useState<CarouselApi>();
@@ -33,9 +37,19 @@ export function ScrapbookBinder() {
     addPhotosToCurrentPage,
     deleteSelectedPhotos,
     setCurrentPageIndex,
+    updateCover,
   } = useAlbumPhotoStore();
 
-  const currentPhotosAmount = pages[currentPageIndex].photos.length;
+  const {
+    inputRef: coverPhotoInputRef,
+    openFilePicker: openCoverPhotoPicker,
+    handleFileChange: handleCoverPhotoChange,
+  } = useCoverPhotoUpload("cover-binder-invalid-file-type");
+
+  const currentPage = pages[currentPageIndex];
+  const isCoverPage = Boolean(currentPage?.isCover);
+  const currentPhotosAmount = currentPage?.photos.length ?? 0;
+  const hasCoverPhoto = Boolean(currentPage?.cover?.photo);
 
   const handlePlus = () => {
     if (!api) return;
@@ -62,19 +76,13 @@ export function ScrapbookBinder() {
     }
 
     files.forEach((file) => {
-      const reader = new FileReader();
-
-      reader.onloadend = () => {
-        const base64String = reader.result as string;
-        const photo = {
-          id: file.name,
-          url: base64String,
-        };
-
-        addPhotosToCurrentPage([photo]);
-      };
-
-      reader.readAsDataURL(file);
+      readImageAsPhoto(file)
+        .then((photo) => {
+          addPhotosToCurrentPage([photo]);
+        })
+        .catch(() => {
+          toast.error("Error al cargar la imagen");
+        });
     });
   };
 
@@ -82,8 +90,8 @@ export function ScrapbookBinder() {
     onDrop: onDropHandler,
     accept: ACCEPTED_FILE_TYPES,
     maxFiles: MAX_FILES,
-    noDrag: Boolean(currentPhotosAmount),
-    noClick: Boolean(currentPhotosAmount),
+    noDrag: isCoverPage || Boolean(currentPhotosAmount),
+    noClick: isCoverPage || Boolean(currentPhotosAmount),
   });
 
   const { fileRejections, open } = dropzone;
@@ -149,11 +157,15 @@ export function ScrapbookBinder() {
             <CarouselContent className="h-full">
               {pages.map((page) => (
                 <CarouselItem key={page.id}>
-                  <ImageDropZone
-                    {...dropzone}
-                    photos={page.photos}
-                    backgroundColor={page.backgroundColor}
-                  />
+                  {page.isCover ? (
+                    <AlbumCover page={page} />
+                  ) : (
+                    <ImageDropZone
+                      {...dropzone}
+                      photos={page.photos}
+                      backgroundColor={page.backgroundColor}
+                    />
+                  )}
                 </CarouselItem>
               ))}
             </CarouselContent>
@@ -165,7 +177,7 @@ export function ScrapbookBinder() {
                 size="icon-sm"
                 className="absolute touch-manipulation inset-y-0 -right-12 my-auto"
                 onClick={handlePlus}
-                disabled={!currentPhotosAmount || Boolean(selectedPhotos.length)}
+                disabled={(!isCoverPage && !currentPhotosAmount) || Boolean(selectedPhotos.length)}
               >
                 <PlusIcon />
                 <span className="sr-only">Plus slide</span>
@@ -178,23 +190,62 @@ export function ScrapbookBinder() {
           </Carousel>
 
           <CardFooter className="justify-center gap-4">
-            <Button
-              disabled={currentPhotosAmount === MAX_FILES || Boolean(selectedPhotos.length)}
-              size="icon"
-              aria-label="Add image"
-              onClick={open}
-            >
-              <ImagePlusIcon />
-            </Button>
-            <Button
-              disabled={!selectedPhotos.length}
-              variant="destructive"
-              size="icon"
-              aria-label="Remove selected images"
-              onClick={() => setOpenConfirmDeleted(true)}
-            >
-              <TrashIcon />
-            </Button>
+            {isCoverPage ? (
+              <>
+                <CoverEditor
+                  side="top"
+                  align="center"
+                  trigger={
+                    <Button size="icon" aria-label="Editar portada">
+                      <PencilIcon />
+                    </Button>
+                  }
+                />
+                <input
+                  ref={coverPhotoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg"
+                  className="hidden"
+                  onChange={handleCoverPhotoChange}
+                />
+                <Button
+                  size="icon"
+                  aria-label={hasCoverPhoto ? "Cambiar foto de portada" : "Agregar foto de portada"}
+                  onClick={openCoverPhotoPicker}
+                >
+                  <ImagePlusIcon />
+                </Button>
+                <Button
+                  disabled={!hasCoverPhoto}
+                  variant="destructive"
+                  size="icon"
+                  aria-label="Eliminar foto de portada"
+                  onClick={() => setOpenConfirmDeleted(true)}
+                >
+                  <TrashIcon />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  disabled={currentPhotosAmount === MAX_FILES || Boolean(selectedPhotos.length)}
+                  size="icon"
+                  aria-label="Add image"
+                  onClick={open}
+                >
+                  <ImagePlusIcon />
+                </Button>
+                <Button
+                  disabled={!selectedPhotos.length}
+                  variant="destructive"
+                  size="icon"
+                  aria-label="Remove selected images"
+                  onClick={() => setOpenConfirmDeleted(true)}
+                >
+                  <TrashIcon />
+                </Button>
+              </>
+            )}
           </CardFooter>
         </CardContent>
       </Card>
@@ -202,9 +253,17 @@ export function ScrapbookBinder() {
       <ConfirmDeleted
         open={openConfirmDeleted}
         onOpenChange={setOpenConfirmDeleted}
-        onDelete={deleteSelectedPhotos}
-        title="¿Estás seguro que quieres eliminar la/las foto/s?"
-        description="Esta acción no se puede deshacer. Esto eliminará permanentemente la foto de la página."
+        onDelete={isCoverPage ? () => updateCover({ photo: undefined }) : deleteSelectedPhotos}
+        title={
+          isCoverPage
+            ? "¿Estás seguro que quieres eliminar la foto de portada?"
+            : "¿Estás seguro que quieres eliminar la/las foto/s?"
+        }
+        description={
+          isCoverPage
+            ? "Esta acción no se puede deshacer. Esto eliminará la foto actual de la portada."
+            : "Esta acción no se puede deshacer. Esto eliminará permanentemente la foto de la página."
+        }
       />
     </>
   );
