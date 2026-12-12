@@ -24,6 +24,45 @@ interface AlbumPhotoState {
 }
 
 const ALBUM_STORAGE_KEY = "album-photo-storage";
+const WRITE_DEBOUNCE_MS = 300;
+
+export type PersistenceIssueKind = "read" | "write";
+
+export interface PersistenceIssue {
+  kind: PersistenceIssueKind;
+  isQuotaError: boolean;
+}
+
+let lastIssue: PersistenceIssue | null = null;
+const issueListeners = new Set<(issue: PersistenceIssue) => void>();
+
+function isQuotaExceededError(error: unknown): boolean {
+  return (
+    typeof DOMException !== "undefined" &&
+    error instanceof DOMException &&
+    (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED")
+  );
+}
+
+function reportPersistenceIssue(kind: PersistenceIssueKind, error?: unknown) {
+  const issue: PersistenceIssue = { kind, isQuotaError: isQuotaExceededError(error) };
+  lastIssue = issue;
+  issueListeners.forEach((listener) => listener(issue));
+}
+
+export function subscribeToPersistenceIssues(listener: (issue: PersistenceIssue) => void) {
+  issueListeners.add(listener);
+
+  if (lastIssue) {
+    const pendingIssue = lastIssue;
+    lastIssue = null;
+    listener(pendingIssue);
+  }
+
+  return () => {
+    issueListeners.delete(listener);
+  };
+}
 
 let storageQueue: Promise<unknown> = Promise.resolve();
 
@@ -33,11 +72,84 @@ function enqueueStorageOp<T>(op: () => Promise<T>): Promise<T> {
   return next;
 }
 
+let pendingWrite: { name: string; value: string } | null = null;
+let writeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelPendingWrite() {
+  pendingWrite = null;
+
+  if (writeTimer !== null) {
+    clearTimeout(writeTimer);
+    writeTimer = null;
+  }
+}
+
+async function flushPendingWrite(): Promise<void> {
+  if (writeTimer !== null) {
+    clearTimeout(writeTimer);
+    writeTimer = null;
+  }
+
+  const write = pendingWrite;
+  pendingWrite = null;
+
+  if (!write) {
+    return;
+  }
+
+  try {
+    await enqueueStorageOp(() => set(write.name, write.value));
+  } catch (error) {
+    reportPersistenceIssue("write", error);
+  }
+}
+
+function scheduleWrite(name: string, value: string) {
+  pendingWrite = { name, value };
+
+  if (writeTimer !== null) {
+    clearTimeout(writeTimer);
+  }
+
+  writeTimer = setTimeout(() => {
+    writeTimer = null;
+    void flushPendingWrite();
+  }, WRITE_DEBOUNCE_MS);
+}
+
 const indexedDBStorage = {
-  getItem: (name: string) => enqueueStorageOp(async () => (await get(name)) || null),
-  setItem: (name: string, value: string) => enqueueStorageOp(() => set(name, value)),
-  removeItem: (name: string) => enqueueStorageOp(() => del(name)),
+  getItem: (name: string) =>
+    enqueueStorageOp(async () => {
+      try {
+        return (await get(name)) || null;
+      } catch (error) {
+        reportPersistenceIssue("read", error);
+        return null;
+      }
+    }),
+  setItem: (name: string, value: string) => {
+    scheduleWrite(name, value);
+    return Promise.resolve();
+  },
+  removeItem: (name: string) => {
+    cancelPendingWrite();
+    return enqueueStorageOp(() => del(name)).catch((error) => {
+      reportPersistenceIssue("write", error);
+    });
+  },
 };
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => {
+    void flushPendingWrite();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      void flushPendingWrite();
+    }
+  });
+}
 
 function createDefaultCoverPage(id = 0, backgroundColor?: string): Page {
   return {
@@ -227,12 +339,17 @@ export const useAlbumPhotoStore = create<AlbumPhotoState>()(
           selectedPhotos: [],
         });
 
-        await useAlbumPhotoStore.persist.clearStorage();
+        cancelPendingWrite();
       },
     }),
     {
       name: ALBUM_STORAGE_KEY,
       storage: createJSONStorage(() => indexedDBStorage),
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) {
+          reportPersistenceIssue("read", error);
+        }
+      },
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<AlbumPhotoState> | undefined;
         const normalizedPages = normalizePages(persisted?.pages ?? currentState.pages);

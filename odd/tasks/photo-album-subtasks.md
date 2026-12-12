@@ -1,6 +1,6 @@
-# Desglose de tareas — photo-album (13 tareas)
+# Desglose de tareas — photo-album (14 tareas)
 
-Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extensión T1-13.
+Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extensiones T1-13 y T1-14.
 
 ## Decisiones técnicas asumidas (confirmar antes de empezar)
 
@@ -361,6 +361,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extens
 
 ## T1-12 — Persistencia completa: portada, fotos, páginas, orden y estilos
 
+**Estado:** implementada (la verificación manual de recarga queda cubierta por T1-14)
+
 **Objetivo:** garantizar que todo el estado sobreviva al recargar la página con rehidratación al iniciar.
 
 ### Subtareas
@@ -382,9 +384,71 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extens
 - Recargar la página no pierde portada, fotos, páginas, orden ni estilos.
 - Errores de almacenamiento se manejan sin romper la app.
 
+### Implementación aplicada
+
+1. Persistencia unificada en `src/store/use-album-photo-store.ts`: `persist` sobre IndexedDB (`idb-keyval` + `createJSONStorage`) con `merge` que normaliza páginas (`normalizePages`), garantiza la portada en el índice 0 y clampa `currentPageIndex`.
+2. Escrituras con **debounce de 300 ms** y cola serializada (`enqueueStorageOp`): un cambio de título deja de reescribir todo el álbum por cada tecla. Flush pendiente en `pagehide` y `visibilitychange → hidden` para no perder el último cambio al cerrar o cambiar de pestaña.
+3. **Errores de storage reportados al usuario**: `reportPersistenceIssue` + `subscribeToPersistenceIssues`; el componente `src/components/photo-album/persistence-error-toast.tsx` (montado en `src/app/page.tsx`) muestra toasts de `sonner` diferenciando cuota excedida, fallo de escritura y fallo de rehidratación. Un error ocurrido antes del montaje se entrega en el primer subscribe.
+4. `onRehydrateStorage` reporta fallos de rehidratación (JSON corrupto, storage deshabilitado); la app continúa con valores por defecto sin romperse.
+5. `resetAlbum` ya no duplica `clearStorage()`: cancela la escritura pendiente y deja el almacenamiento vacío.
+
+### Deuda técnica registrada
+
+- Las fotos se guardan como data URLs base64 **dentro** del blob de estado, así que cada escritura serializa el álbum completo (incluidas todas las fotos). Si aparecen álbumes grandes (≈40+ fotos pesadas), mover los blobs a claves propias de IndexedDB y dejar en el store solo IDs + metadatos.
+- No hay gate de `hasHydrated` antes del primer render: la rehidratación es asíncrona y el splash la enmascara. Riesgo aceptado; evaluar solo si se detecta un flash visible con álbumes grandes.
+- Sin tests automatizados (el proyecto no tiene runner); verificación actual por `tsc --noEmit`, `eslint` y `prettier --check`.
+
 ---
 
-## T1-13 — Verificación funcional end-to-end de todos los flujos
+## T1-13 — Exportar el álbum completo a PDF
+
+**Objetivo:** agregar una acción que descargue el álbum completo como un único archivo PDF, con **una página de PDF por cada página del álbum** (portada incluida, en su orden actual), conservando fondo, tipografía, foto de portada y grid de fotos.
+
+### Decisión técnica recomendada (confirmar antes de implementar)
+
+**Stack propuesto:** `html2canvas-pro` + `jspdf`, 100 % client-side.
+
+- **Por qué `html2canvas-pro` y no `html2canvas`:** Tailwind v4 define los colores en `oklch` (`src/app/globals.css`), y el `html2canvas` clásico no sabe parsear `oklch`; renderiza fondos transparentes o negros. `html2canvas-pro` sí lo soporta.
+- **Tradeoff:** el PDF resultante es raster (fotos + texto como imagen), así que el texto no es seleccionable y el archivo pesa más. A cambio conserva **exactamente** el look scrapbook sin reimplementar el diseño.
+- **Alternativa A — `@media print` + `window.print()`:** sin dependencias y texto vectorial, pero no descarga directa (el usuario elige "Guardar como PDF" en el diálogo del navegador) y hay que ocultar el escritorio/hardcover.
+- **Alternativa B — `@react-pdf/renderer`:** PDF vectorial y liviano, pero obliga a duplicar la portada y el grid con primitivas propias y a registrar las 5 fuentes (`Special Elite`, `Caveat`, `Playfair Display`, `DM Sans`, `Iosevka Charon`), con riesgo de deriva visual respecto de la pantalla.
+
+> Si preferís la Alternativa A o B, decímelo antes de empezar y ajusto las subtareas.
+
+### Subtareas
+
+1. Instalar dependencias del stack elegido (`npm install html2canvas-pro jspdf` para la opción recomendada) y registrar el bundle solo del lado client.
+2. Crear la vista de impresión `src/components/photo-album/album-pdf-page.tsx`: un componente **read-only y de tamaño fijo** (contenedor de 1280×720 px, equivalente a `aspect-video` 16:9) que renderiza una página sin controles de edición (sin dropzone, sin botones, sin hover). Recibe `Page` y reutiliza `getPageBackgroundStyle` (`src/lib/page-background.ts`).
+3. Renderizar la portada en modo impresión: título, subtítulo, `cover.photo` y `typographyColor`, aplicando el `className` de `COVER_TYPOGRAPHY_OPTIONS[cover.typographyStyle]` (`src/lib/constants.ts`). Evitar el overlay "Cambiar foto" y los estados drag.
+4. Renderizar las páginas de contenido en modo impresión: mismo reparto de columnas del grid que `PhotoGrid` (`src/components/photo-album/photo-grid.tsx`) con el límite `MAX_FILES = 4` y el `backgroundColor` de cada página.
+5. Usar `<img>` nativo (no `next/image`) dentro de la vista de impresión: los `url` son data URLs base64 y la captura necesita dimensiones resueltas; `next/image` con `fill` complica la medición. Esperar `image.decode()`/`onload` antes de capturar.
+6. Crear el servicio `src/lib/export-album-pdf.ts` con una función pura y testeable `exportAlbumToPdf(pages): Promise<Blob>`:
+   - Esperar `document.fonts.ready` antes de capturar para que las tipografías estén aplicadas.
+   - Montar la página de impresión off-screen (`position: fixed`, `left: -10000px`, sin `display: none` para que el navegador la pinte) y esperar un frame (`requestAnimationFrame`).
+   - Capturar con `html2canvas-pro` a escala 2 (≈2560×1440 por hoja) y `backgroundColor` coherente.
+   - Crear `jsPDF` con formato custom horizontal `[width, height]` y agregar una imagen por página, sin márgenes.
+   - Nombre de archivo derivado del título de portada (sanitizado) o `album.pdf` como fallback; descargar con `pdf.save(...)`.
+7. Crear el hook `src/components/photo-album/use-export-album-pdf.ts` que exponga `isExporting` y `exportAlbum()`, controlando estado de carga y errores.
+8. Conectar la acción en `FloatingDock` (`src/components/photo-album/floating-dock.tsx`): botón con ícono `FileDown`/`Download` de `lucide-react`, `aria-label="Exportar álbum a PDF"`, habilitado solo con la plataforma activa y deshabilitado mientras `isExporting`. Feedback con `sonner`: `toast.success` al descargar y `toast.error` si falla la captura o no hay imágenes disponibles.
+9. Manejar casos borde: álbum con solo portada (debe exportar 1 página), imagen que no carga (registrar y decidir si se omite la página o se aborta con `toast.error`), muchas páginas (liberar el contenedor off-screen y revocar recursos al terminar) y fallo de `document.fonts.ready`.
+10. Verificación manual: exportar, abrir el PDF y confirmar **cantidad de páginas = `pages.length`**, orden correcto (portada primero), fondos por página, estilos tipográficos, límite de 4 fotos por página y nombre de archivo. Confirmar que no aparecen anillas, cintas washi ni el dock (son decoración del escritorio, no del álbum).
+
+### Componentes shadcn involucrados
+
+- `button`, `sonner` (ya instalados). No se requieren componentes nuevos; si se quiere barra de progreso durante la exportación, evaluar `npx shadcn@latest add progress`.
+
+### Definition of Done
+
+- Existe una acción visible en `FloatingDock` que exporta el álbum completo a un archivo PDF descargable.
+- El PDF tiene una página por cada página del álbum, en el mismo orden, con la portada primero.
+- Fondo, color/estilo tipográfico, foto de portada y grid de fotos (máx. 4) se reflejan fielmente.
+- La exportación corre 100 % en el cliente (sin backend) y no altera el estado ni la persistencia del álbum.
+- Estados de carga, éxito y error se comunican con `sonner`; el botón no permite exportaciones concurrentes.
+- `npm run build` pasa sin errores de tipos.
+
+---
+
+## T1-14 — Verificación funcional end-to-end de todos los flujos
 
 **Objetivo:** validar que los flujos definidos en `general-user-flow.md` y la portada del álbum funcionan de principio a fin.
 
@@ -415,9 +479,3 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extens
   - Páginas reordenables, eliminables y seleccionables (manteniendo la portada fija).
   - Fondo y color personalizados y persistentes.
   - Estado sobrevive al recargar.
-
----
-
-## Próximo paso sugerido
-
-Continuar con **T1-11 (Máquina de estados global de la aplicación)** una vez que valides visualmente el modal de nuevo álbum en el navegador.
