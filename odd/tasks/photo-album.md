@@ -42,9 +42,10 @@ Crear una herramienta personal de recuerdos sin depender de backend ni cuentas e
 - [x] T1-07 Modal Gestión de Páginas: listado, drag & drop para reordenar, eliminar, seleccionar página activa
 - [x] T1-08 Modal Estilos Globales: fondo estático, selector de color, variables CSS, persistir preferencias
 - [x] T1-09 Portada del álbum: primera página fija con título, subtítulo, foto de portada, color/estilo tipográfico y fondo compartido
-- [ ] T1-10 Máquina de estados global: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE con ramas de modales
-- [ ] T1-11 Persistencia completa: portada, fotos, páginas, orden y estilos en IndexedDB/localStorage con rehidratación al iniciar
-- [ ] T1-12 Verificación funcional end-to-end de todos los flujos
+- [x] T1-10 Modal Nuevo Álbum: reiniciar almacenamiento desde FloatingDock
+- [ ] T1-11 Máquina de estados global: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE con ramas de modales
+- [ ] T1-12 Persistencia completa: portada, fotos, páginas, orden y estilos en IndexedDB/localStorage con rehidratación al iniciar
+- [ ] T1-13 Verificación funcional end-to-end de todos los flujos
 
 ## Criterios de aceptación
 
