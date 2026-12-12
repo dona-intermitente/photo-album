@@ -97,7 +97,7 @@ export function AlbumCover({ page }: AlbumCoverProps) {
       <div
         {...getRootProps()}
         className={cn(
-          "group relative w-full max-w-64 sm:max-w-72 flex-1 min-h-0 max-h-52 rounded-md border-2 transition-colors flex flex-col items-center justify-center gap-2 overflow-hidden cursor-pointer",
+          "group relative w-full max-w-1/2 flex-1 min-h-0 max-h-1/2 rounded-md transition-colors flex flex-col items-center justify-center gap-2 overflow-hidden cursor-pointer",
           cover.photo
             ? "border-solid border-border/80 bg-background/40 shadow-sm"
             : "border-dashed",

@@ -2,17 +2,19 @@
 
 import { BookHeartIcon } from "@/components/icons/book-heart-icon";
 import { Button } from "@/components/ui/button";
-import { Layers, Palette, Upload } from "lucide-react";
+import { Download, Layers, Palette } from "lucide-react";
 import { PageManager } from "@/components/photo-album/page-manager";
 import { GlobalStyles } from "@/components/photo-album/global-styles";
 import { NewAlbumDialog } from "@/components/photo-album/new-album-dialog";
 import { useAppFlowStore } from "@/store/use-app-flow-store";
+import { useExportAlbumPdf } from "@/components/photo-album/use-export-album-pdf";
 
 export function FloatingDock() {
   const phase = useAppFlowStore((state) => state.phase);
   const activeModal = useAppFlowStore((state) => state.activeModal);
   const openModal = useAppFlowStore((state) => state.openModal);
   const closeModal = useAppFlowStore((state) => state.closeModal);
+  const { isExporting, exportAlbum } = useExportAlbumPdf();
 
   const isPlatformActive = phase === "PLATFORM_ACTIVE" || phase === "MODAL_OPEN";
 
@@ -71,8 +73,15 @@ export function FloatingDock() {
         />
       </div>
 
-      <Button variant="ghost" size="icon" aria-label="Subir contenido" disabled={!isPlatformActive}>
-        <Upload />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Exportar álbum a PDF"
+        title="Exportar álbum a PDF"
+        disabled={!isPlatformActive || isExporting}
+        onClick={() => void exportAlbum()}
+      >
+        <Download />
       </Button>
     </aside>
   );
