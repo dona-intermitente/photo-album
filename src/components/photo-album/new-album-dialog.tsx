@@ -17,18 +17,28 @@ import { useAlbumPhotoStore } from "@/store/use-album-photo-store";
 
 interface NewAlbumDialogProps {
   trigger: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function NewAlbumDialog({ trigger }: NewAlbumDialogProps) {
-  const [open, setOpen] = useState(false);
+export function NewAlbumDialog({
+  trigger,
+  open: controlledOpen,
+  onOpenChange,
+}: NewAlbumDialogProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const resetAlbum = useAlbumPhotoStore((state) => state.resetAlbum);
+  const open = controlledOpen ?? uncontrolledOpen;
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (isResetting) {
       return;
     }
-    setOpen(nextOpen);
+    if (controlledOpen === undefined) {
+      setUncontrolledOpen(nextOpen);
+    }
+    onOpenChange?.(nextOpen);
   };
 
   const handleConfirm = async () => {
@@ -39,7 +49,7 @@ export function NewAlbumDialog({ trigger }: NewAlbumDialogProps) {
     setIsResetting(true);
     try {
       await resetAlbum();
-      setOpen(false);
+      handleOpenChange(false);
       toast.success("Álbum reiniciado. Ya puedes empezar uno nuevo.");
     } catch (error) {
       console.error("Error resetting album storage:", error);

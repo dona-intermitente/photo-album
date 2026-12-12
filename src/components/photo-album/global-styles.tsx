@@ -19,9 +19,17 @@ interface GlobalStylesProps {
   trigger: React.ReactNode;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function GlobalStyles({ trigger, side = "right", align = "start" }: GlobalStylesProps) {
+export function GlobalStyles({
+  trigger,
+  side = "right",
+  align = "start",
+  open,
+  onOpenChange,
+}: GlobalStylesProps) {
   const colorInputId = useId();
   const applyAllId = useId();
 
@@ -66,7 +74,7 @@ export function GlobalStyles({ trigger, side = "right", align = "start" }: Globa
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent side={side} align={align} className="w-80 p-4">
         <PopoverHeader>

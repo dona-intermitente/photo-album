@@ -24,6 +24,7 @@ import { ConfirmDeleted } from "./confirm-deleted";
 import { AlbumCover } from "./album-cover";
 import { CoverEditor } from "./cover-editor";
 import { useCoverPhotoUpload } from "./use-cover-photo-upload";
+import { useAppFlowStore } from "@/store/use-app-flow-store";
 
 export function ScrapbookBinder() {
   const [api, setApi] = useState<CarouselApi>();
@@ -39,6 +40,11 @@ export function ScrapbookBinder() {
     setCurrentPageIndex,
     updateCover,
   } = useAlbumPhotoStore();
+  const phase = useAppFlowStore((state) => state.phase);
+  const activeModal = useAppFlowStore((state) => state.activeModal);
+  const openModal = useAppFlowStore((state) => state.openModal);
+  const closeModal = useAppFlowStore((state) => state.closeModal);
+  const isPlatformActive = phase === "PLATFORM_ACTIVE" || phase === "MODAL_OPEN";
 
   const {
     inputRef: coverPhotoInputRef,
@@ -195,8 +201,12 @@ export function ScrapbookBinder() {
                 <CoverEditor
                   side="top"
                   align="center"
+                  open={activeModal === "coverEditor"}
+                  onOpenChange={(open) =>
+                    open ? openModal("coverEditor") : closeModal("coverEditor")
+                  }
                   trigger={
-                    <Button size="icon" aria-label="Editar portada">
+                    <Button size="icon" aria-label="Editar portada" disabled={!isPlatformActive}>
                       <PencilIcon />
                     </Button>
                   }

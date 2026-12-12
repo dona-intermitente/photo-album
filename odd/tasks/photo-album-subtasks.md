@@ -332,6 +332,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extens
 
 ## T1-11 — Máquina de estados global de la aplicación
 
+**Estado:** completada
+
 **Objetivo:** orquestar los flujos: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE, con ramas de modales.
 
 ### Subtareas

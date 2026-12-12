@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { MIN_VIEWPORT_WIDTH } from "@/lib/constants";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useAppFlowStore } from "@/store/use-app-flow-store";
 import { ViewportError } from "./viewport-error";
 
 type PlatformGateProps = {
@@ -13,23 +15,28 @@ type PlatformGateProps = {
  * en el layout: si un componente condicional decide no renderizar un segmento
  * de ruta, Next no puede validar instant navigation y reporta "dropped segment".
  *
- * Hoy mapea a T1-02. Cuando lleguen T1-03 y T1-09, este componente pasa a leer
- * la fase desde el store (INITIALIZING / VIEWPORT_ERROR / SPLASH /
- * PLATFORM_ACTIVE) sin cambiar su posición en el árbol.
+ * Lee la fase desde el store global (INITIALIZING / VIEWPORT_ERROR / SPLASH /
+ * PLATFORM_ACTIVE / MODAL_OPEN) sin cambiar su posición en el árbol.
  */
 export function PlatformGate({ children }: PlatformGateProps) {
   const isDesktop = useMediaQuery(`(min-width: ${MIN_VIEWPORT_WIDTH}px)`);
+  const phase = useAppFlowStore((state) => state.phase);
+  const reportViewport = useAppFlowStore((state) => state.reportViewport);
+
+  useEffect(() => {
+    reportViewport(isDesktop);
+  }, [isDesktop, reportViewport]);
 
   // INITIALIZING: sin medir todavía (SSR y primer render de hidratación).
-  if (isDesktop === null) {
+  if (phase === "INITIALIZING") {
     return <div className="flex-1 bg-background" aria-hidden />;
   }
 
   // VIEWPORT_ERROR: pantalla chica.
-  if (!isDesktop) {
+  if (phase === "VIEWPORT_ERROR") {
     return <ViewportError />;
   }
 
-  // PLATFORM_ACTIVE.
+  // SPLASH / PLATFORM_ACTIVE / MODAL_OPEN: el contenido decide qué mostrar.
   return <>{children}</>;
 }
