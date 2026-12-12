@@ -1,6 +1,6 @@
-# Desglose de tareas — photo-album (11 tareas)
+# Desglose de tareas — photo-album (12 tareas)
 
-Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
+Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12).
 
 ## Decisiones técnicas asumidas (confirmar antes de empezar)
 
@@ -113,6 +113,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ## T1-04 — Layout plataforma principal: Desk Canvas, Floating Dock, Cuaderno Anillado y Footer
 
+**Estado:** completada
+
 **Objetivo:** construir la plataforma principal como client component con la metáfora visual del diseño: escritorio decorado (`DeskCanvas`), barra de herramientas flotante (`FloatingDock`), cuaderno anillado (`ScrapbookBinder`) y pie de autor.
 
 ### Subtareas
@@ -144,6 +146,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ## T1-05 — Photo Grid automático: grid tipo Pinterest, máximo 4 fotos por página
 
+**Estado:** completada
+
 **Objetivo:** renderizar las fotos subidas en un grid automático estilo Pinterest, respetando el límite de 4 fotos por página.
 
 ### Subtareas
@@ -167,6 +171,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 ---
 
 ## T1-06 — Subida de fotos: input file, preview local, Zustand + IndexedDB
+
+**Estado:** completada
 
 **Objetivo:** permitir subir fotos, previsualizarlas localmente y guardarlas en el estado y almacenamiento del navegador (IndexedDB).
 
@@ -196,6 +202,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ## T1-07 — Modal Gestión de Páginas: listado, reordenar, eliminar, seleccionar
 
+**Estado:** completada
+
 **Objetivo:** gestionar las páginas del álbum desde un modal (reordenar con drag & drop, eliminar, seleccionar página activa).
 
 ### Subtareas
@@ -223,6 +231,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ## T1-08 — Modal Estilos Globales: fondo estático, selector de color, variables CSS
 
+**Estado:** completada
+
 **Objetivo:** personalizar el fondo estático , persistiendo las preferencias.
 
 ### Subtareas
@@ -245,7 +255,46 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ---
 
-## T1-09 — Máquina de estados global de la aplicación
+## T1-09 — Portada del álbum: primera página editable (título, subtítulo, foto, tipografía)
+
+**Estado:** completada
+
+**Objetivo:** convertir la primera página del cuaderno (`index 0`) en la portada fija y personalizable del álbum, permitiendo editar título, subtítulo, foto de portada, color y estilo de tipografía, y reutilizando la misma lógica de color de fondo que el resto de las páginas.
+
+### Subtareas
+
+1. Extender el modelo de datos en `src/types/photo-album.ts` para distinguir la portada (p. ej. `isCover?: boolean`) y modelar sus propiedades editables (`title`, `subtitle`, `coverPhoto`, `typographyStyle`, `typographyColor`), manteniendo `backgroundColor` compartido con el resto de las páginas.
+2. Agregar componentes shadcn necesarios: `npx shadcn@latest add input select` (`popover`, `button`, `label`, `card` y `sonner` ya están instalados).
+3. Actualizar el store `useAlbumPhotoStore` (`src/store/use-album-photo-store.ts`):
+   - Inicializar `pages[0]` como portada fija del álbum (y normalizar estado previo si hace falta).
+   - Agregar acciones para actualizar título, subtítulo, foto de portada, estilo tipográfico y color de tipografía.
+   - Proteger la portada en `deletePage` y `reorderPages` para que nunca pueda eliminarse ni moverse fuera del índice `0`.
+4. Construir la vista `AlbumCover` (renderizada en `ScrapbookBinder` cuando la página activa es la portada) con diseño de tapa de scrapbook: título, subtítulo, marco/slot de foto de portada (subida local, vista previa y eliminación/reemplazo), aplicando `backgroundColor`, `typographyColor` y el estilo tipográfico seleccionado.
+5. Implementar los controles de edición de portada (`CoverEditor` vía `popover` desde el botón `BookHeartIcon` "Álbum y portada" en `FloatingDock` y/o controles directos en la portada, llevando además a la página `0` al pulsar el botón del dock):
+   - Inputs para título y subtítulo.
+   - Carga/reemplazo/eliminación de 1 foto de portada con validación de `ACCEPTED_FILE_TYPES` y avisos con `sonner`.
+   - Selector de estilo de tipografía (presets de fuente/estilo) y selector de color de tipografía (`<input type="color">` + opción restablecer).
+6. Integrar la portada con `ScrapbookBinder`, `GlobalStyles` y `PageManager`:
+   - En `ScrapbookBinder`: permitir navegar a la página siguiente o agregar páginas nuevas desde la portada sin exigir fotos de grid en la portada, y adaptar las acciones del `CardFooter` cuando la página activa es la portada.
+   - En `GlobalStyles`: compartir exactamente la misma lógica de `backgroundColor` por página y "Aplicar a todas las páginas" incluyendo la portada.
+   - En `PageManager`: mostrar la portada identificada como "Portada" en la primera posición, bloqueada contra drag & drop y eliminación (y evitando soltar otras páginas por encima del índice `0`).
+
+### Componentes shadcn involucrados
+
+- `input`, `select` (nuevos).
+- `popover`, `button`, `label`, `card`, `sonner` (ya instalados).
+
+### Definition of Done
+
+- La primera página (`index 0`) funciona como portada editable del álbum y no puede eliminarse ni reordenarse fuera de la posición inicial.
+- Se pueden editar título, subtítulo, foto de portada, estilo tipográfico y color de tipografía con actualización inmediata.
+- El color de fondo de la portada usa la misma lógica de `GlobalStyles` que el resto de páginas (individual y aplicar a todas).
+- El botón `Álbum y portada` del `FloatingDock` navega a la portada y permite editarla.
+- Los cambios de la portada persisten en IndexedDB junto con el resto del álbum.
+
+---
+
+## T1-10 — Máquina de estados global de la aplicación
 
 **Objetivo:** orquestar los flujos: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE, con ramas de modales.
 
@@ -254,7 +303,7 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 1. Definir estados globales: `INITIALIZING`, `VIEWPORT_ERROR`, `SPLASH`, `PLATFORM_ACTIVE`, `MODAL_OPEN` (rama de modales).
 2. Crear el store de Zustand con el estado actual y transiciones permitidas.
 3. Flujo de inicio: `INITIALIZING` → chequeo de viewport → si falla, `VIEWPORT_ERROR`; si pasa, `SPLASH` → al terminar splash, `PLATFORM_ACTIVE`.
-4. Rama de modales: desde `PLATFORM_ACTIVE`, abrir `PageManager` o `GlobalStyles` sin salir del estado activo.
+4. Rama de modales: desde `PLATFORM_ACTIVE`, abrir `PageManager`, `GlobalStyles` o `CoverEditor` sin salir del estado activo.
 5. Integrar `PlatformGate` (T1-02) y `SplashScreen` (T1-03) con el estado global: el `if` de `PlatformGate` pasa a ser un `switch` sobre la fase del store, sin cambiar la ubicación del componente dentro de `app/page.tsx`.
 6. Manejar transiciones inválidas (evitar saltarse estados).
 7. Exponer el estado actual para que componentes decidan qué renderizar.
@@ -272,18 +321,18 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ---
 
-## T1-10 — Persistencia completa: fotos, páginas, orden y estilos en localStorage
+## T1-11 — Persistencia completa: portada, fotos, páginas, orden y estilos
 
 **Objetivo:** garantizar que todo el estado sobreviva al recargar la página con rehidratación al iniciar.
 
 ### Subtareas
 
-1. Unificar la persistencia: fotos, páginas, orden de páginas, página activa y estilos globales en el mismo store de Zustand.
-2. Middleware de rehidratación: al iniciar la app, leer `localStorage` y poblar el store antes de renderizar.
-3. Manejar errores de almacenamiento: cuota excedida, JSON corrupto, cookies deshabilitadas (mostrar `toast` y continuar con valores por defecto).
-4. Sincronizar cada cambio relevante con `localStorage` (debounce opcional para escritura frecuente).
-5. Probar recarga de página: fotos, páginas, orden, selección activa y estilos se restauran exactamente.
-6. Probar limpieza de `localStorage`: la app inicia con valores por defecto sin romper.
+1. Unificar la persistencia: portada, fotos, páginas, orden de páginas, página activa y estilos globales en el mismo store de Zustand.
+2. Middleware de rehidratación: al iniciar la app, leer almacenamiento (`IndexedDB` / `localStorage`) y poblar el store antes de renderizar.
+3. Manejar errores de almacenamiento: cuota excedida, JSON corrupto, almacenamiento deshabilitado (mostrar `toast` y continuar con valores por defecto).
+4. Sincronizar cada cambio relevante con el almacenamiento (debounce opcional para escritura frecuente).
+5. Probar recarga de página: portada, fotos, páginas, orden, selección activa y estilos se restauran exactamente.
+6. Probar limpieza de almacenamiento: la app inicia con valores por defecto sin romper.
 
 ### Componentes shadcn involucrados
 
@@ -291,26 +340,27 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ### Definition of Done
 
-- Todo el estado persiste en `localStorage` y se rehidrata al iniciar.
-- Recargar la página no pierde fotos, páginas, orden ni estilos.
+- Todo el estado (incluida la portada) persiste y se rehidrata al iniciar.
+- Recargar la página no pierde portada, fotos, páginas, orden ni estilos.
 - Errores de almacenamiento se manejan sin romper la app.
 
 ---
 
-## T1-11 — Verificación funcional end-to-end de todos los flujos
+## T1-12 — Verificación funcional end-to-end de todos los flujos
 
-**Objetivo:** validar que los 11 flujos definidos en `general-user-flow.md` funcionan de principio a fin.
+**Objetivo:** validar que los flujos definidos en `general-user-flow.md` y la portada del álbum funcionan de principio a fin.
 
 ### Subtareas
 
 1. Ejecutar prueba manual de cada flujo desde `general-user-flow.md`.
-2. Verificar persistencia: recargar página y confirmar que el estado se restaura (fotos, páginas, orden, estilos).
-3. Prueba de viewport: cambiar tamaño de ventana y confirmar pantalla de error en pantallas pequeñas.
-4. Prueba del límite de 6 fotos: intentar subir más y confirmar bloqueo / aviso de interfaz.
-5. Probar reordenar, eliminar y seleccionar páginas desde el modal.
-6. Probar personalización de fondo estático y color, y confirmar persistencia al recargar.
-7. Probar el splash: atraviesa los 3 estados antes de activar la plataforma.
-8. Documentar resultados: aprobado, fallido o pendiente por flujo.
+2. Verificar portada del álbum: edición de título, subtítulo, foto de portada, estilo/color tipográfico, fondo compartido con `GlobalStyles` y posición fija en `PageManager`.
+3. Verificar persistencia: recargar página y confirmar que el estado se restaura (portada, fotos, páginas, orden, estilos).
+4. Prueba de viewport: cambiar tamaño de ventana y confirmar pantalla de error en pantallas pequeñas.
+5. Prueba del límite de 4 fotos por página: intentar subir más y confirmar bloqueo / aviso de interfaz.
+6. Probar reordenar, eliminar y seleccionar páginas desde el modal.
+7. Probar personalización de fondo estático y color, y confirmar persistencia al recargar.
+8. Probar el splash: atraviesa los 3 estados antes de activar la plataforma.
+9. Documentar resultados: aprobado, fallido o pendiente por flujo.
 
 ### Componentes shadcn involucrados
 
@@ -322,8 +372,9 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 - Criterios de aceptación del archivo original cumplidos:
   - Viewport guard bloquea en pantallas pequeñas.
   - Splash atraviesa los 3 estados.
-  - Hasta 6 fotos en grid tipo Pinterest.
-  - Páginas reordenables, eliminables y seleccionables.
+  - Portada editable en la primera página con título, subtítulo, foto, tipografía y fondo compartido.
+  - Hasta 4 fotos por página en grid tipo Pinterest.
+  - Páginas reordenables, eliminables y seleccionables (manteniendo la portada fija).
   - Fondo y color personalizados y persistentes.
   - Estado sobrevive al recargar.
 
@@ -331,9 +382,4 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-11).
 
 ## Próximo paso sugerido
 
-Revisar este desglose y confirmar:
-
-- ¿Las suposiciones técnicas (Next.js, Tailwind, shadcn/ui, Zustand, localStorage) encajan con lo que querés?
-- ¿Alguna tarea necesita más o menos detalle antes de implementar?
-
-Una vez aprobado, podríamos pasar a implementar comenzando por **T1-01 (scaffold)**.
+Continuar con **T1-10 (Máquina de estados global de la aplicación)** una vez que valides visualmente la portada en el navegador.

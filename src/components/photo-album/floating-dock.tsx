@@ -12,7 +12,7 @@ export function FloatingDock() {
       aria-label="Herramientas de edición"
       className="animate-in duration-700 slide-in-from-top-100 space-y-6 rounded-b-full bg-primary px-2 py-5 text-primary-foreground"
     >
-      <Button variant="ghost" size="icon" aria-label="Álbum y portada">
+      <Button variant="ghost" size="icon" aria-label="Álbum">
         <BookHeartIcon className="size-6" />
       </Button>
 

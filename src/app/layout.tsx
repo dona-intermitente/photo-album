@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { Special_Elite, Iosevka_Charon_Mono } from "next/font/google";
+import {
+  Caveat,
+  DM_Sans,
+  Iosevka_Charon_Mono,
+  Playfair_Display,
+  Special_Elite,
+} from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
@@ -13,6 +19,21 @@ const specialElite = Special_Elite({
 const iosevkaCharonMono = Iosevka_Charon_Mono({
   variable: "--font-iosevka-charon-mono",
   weight: ["300", "400", "500", "700"],
+  subsets: ["latin"],
+});
+
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+});
+
+const playfairDisplay = Playfair_Display({
+  variable: "--font-playfair-display",
+  subsets: ["latin"],
+});
+
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
 });
 
@@ -30,6 +51,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         "antialiased",
         specialElite.variable,
         iosevkaCharonMono.variable,
+        caveat.variable,
+        playfairDisplay.variable,
+        dmSans.variable,
         "font-body",
       )}
     >

@@ -21,6 +21,7 @@ Crear una herramienta personal de recuerdos sin depender de backend ni cuentas e
 - Subida de fotos y persistencia en localStorage
 - Modal de gestión de páginas (reordenar, eliminar, seleccionar)
 - Modal de estilos globales (fondo estático, picker de color)
+- Portada del álbum (primera página fija con título, subtítulo, foto de portada, tipografía y fondo compartido)
 - Máquina de estados global de la aplicación
 
 ## Restricciones
@@ -40,14 +41,16 @@ Crear una herramienta personal de recuerdos sin depender de backend ni cuentas e
 - [x] T1-06 Subida de fotos: input file, preview local, guardar en Zustand + IndexedDB
 - [x] T1-07 Modal Gestión de Páginas: listado, drag & drop para reordenar, eliminar, seleccionar página activa
 - [x] T1-08 Modal Estilos Globales: fondo estático, selector de color, variables CSS, persistir preferencias
-- [ ] T1-09 Máquina de estados global: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE con ramas de modales
-- [ ] T1-10 Persistencia completa: fotos, páginas, orden y estilos en localStorage con rehidratación al iniciar
-- [ ] T1-11 Verificación funcional end-to-end de todos los flujos
+- [x] T1-09 Portada del álbum: primera página fija con título, subtítulo, foto de portada, color/estilo tipográfico y fondo compartido
+- [ ] T1-10 Máquina de estados global: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE con ramas de modales
+- [ ] T1-11 Persistencia completa: portada, fotos, páginas, orden y estilos en IndexedDB/localStorage con rehidratación al iniciar
+- [ ] T1-12 Verificación funcional end-to-end de todos los flujos
 
 ## Criterios de aceptación
 
 - El viewport guard bloquea en pantallas pequeñas y muestra pantalla de error.
 - El splash atraviesa los 3 estados antes de activar la plataforma.
+- La primera página funciona como portada editable (título, subtítulo, foto de portada, color/estilo de tipografía) compartiendo la lógica de color de fondo.
 - Se pueden subir hasta 6 fotos y se organizan automáticamente en grid tipo Pinterest.
 - Las páginas se pueden reordenar, eliminar y seleccionar desde el modal.
 - El fondo estático y el color se personalizan y persisten al recargar.
@@ -62,8 +65,8 @@ Crear una herramienta personal de recuerdos sin depender de backend ni cuentas e
 
 ## Progreso
 
-2 / 11 tareas completadas.
+9 / 12 tareas completadas.
 
 ## Próximo paso
 
-T1-03 Splash Screen: secuencia de 3 estados (fiesta, cámara, álbum) con temporizador/carga de assets.
+T1-10 Máquina de estados global: INITIALIZING → VIEWPORT_ERROR / SPLASH → PLATFORM_ACTIVE con ramas de modales.
