@@ -3,7 +3,7 @@ import type { AlbumCoverData, CoverTypographyStyle } from "@/types/photo-album";
 export const MIN_VIEWPORT_WIDTH = 768;
 
 export const SITE_LINKS = {
-  github: "https://github.com/dona-intermitente",
+  github: "https://github.com/dona-intermitente/photo-album",
   behance: "https://www.behance.net/sindidaconceicao",
 } as const;
 
