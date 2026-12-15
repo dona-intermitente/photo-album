@@ -19,7 +19,7 @@ export const PhotoGrid = ({ photos }: PhotoGridProps) => {
   return (
     <Masonry
       breakpointCols={breakpoints}
-      className="w-full h-full flex gap-2 p-4"
+      className="w-full h-full flex gap-2 p-6"
       columnClassName="flex flex-col h-full w-full overflow-hidden gap-2"
     >
       {photos.map((photo, index) => (

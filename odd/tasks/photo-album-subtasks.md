@@ -450,6 +450,8 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extens
 
 ## T1-14 — Verificación funcional end-to-end de todos los flujos
 
+**Estado:** completada (verificación automatizada con Playwright)
+
 **Objetivo:** validar que los flujos definidos en `general-user-flow.md` y la portada del álbum funcionan de principio a fin.
 
 ### Subtareas
@@ -479,3 +481,63 @@ Fuente: `odd/tasks/photo-album.md` (checklist original T1-01 … T1-12) + extens
   - Páginas reordenables, eliminables y seleccionables (manteniendo la portada fija).
   - Fondo y color personalizados y persistentes.
   - Estado sobrevive al recargar.
+
+### Enfoque de aplicación (decidido)
+
+Automatizar la verificación con **Playwright** en lugar de una pasada manual descartable:
+
+- `@playwright/test` como devDependency, ejecutando **Chrome instalado** (`channel: "chrome"`) para no descargar navegadores.
+- `pdf-lib` para abrir el PDF descargado y comprobar **cantidad de páginas** y relación de aspecto (la DoD lo exige y un screenshot no lo prueba).
+- El dev server lo levanta Playwright (`webServer`), sin backend.
+- Los tests no tocan `src/`: solo `e2e/`, `playwright.config.ts` y scripts de `package.json`.
+
+### Tareas de ejecución
+
+- [x] E1 — Configurar Playwright: `playwright.config.ts` (Chrome, baseURL, webServer), scripts `test:e2e` / `test:e2e:headed`, ignorar artefactos en `.gitignore`.
+- [x] E2 — Helpers E2E: espera de plataforma (splash ≈6.8 s), generación de imágenes PNG en memoria, lectura del estado persistido en IndexedDB.
+- [x] E3 — Flujo viewport + splash: error bajo 768 px, recuperación por resize sin recargar, y los 3 estados del splash en orden.
+- [x] E4 — Flujo portada: título, subtítulo, tipografía (estilo + color) y foto de portada; persistencia tras recargar.
+- [x] E5 — Flujo páginas: agregar página, límite de 4 fotos con aviso, eliminar fotos seleccionadas, seleccionar/reordenar/eliminar páginas y portada fija.
+- [x] E6 — Flujo estilos: color de fondo (página actual y todas) y persistencia tras recargar.
+- [x] E7 — Flujo exportación: descarga del PDF, nombre derivado del título, cantidad de páginas = `pages.length` y caso borde de solo portada.
+- [x] E8 — Registrar resultados por flujo (aprobado/fallido/pendiente) y correr `npm run build` + `npm run lint`.
+
+### Archivos agregados
+
+- `playwright.config.ts` — Chrome instalado (`channel: "chrome"`), 1 worker, 90 s por test, `webServer: npm run dev`.
+- `e2e/helpers.ts` — espera de plataforma, PNG en memoria (zlib + CRC32, sin dependencias), lectura de IndexedDB, reordenamiento por teclado y parseo del PDF con `pdf-lib`.
+- `e2e/viewport-and-splash.spec.ts`, `e2e/cover.spec.ts`, `e2e/pages.spec.ts`, `e2e/styles.spec.ts`, `e2e/export.spec.ts` — 11 tests.
+- `package.json` — scripts `test:e2e` y `test:e2e:headed`; devDependencies `@playwright/test` y `pdf-lib`.
+- `.gitignore` — `/test-results/`, `/playwright-report/`, `/blob-report/`.
+
+Nada dentro de `src/` fue modificado.
+
+### Resultados por flujo
+
+| Flujo (general-user-flow.md) | Resultado | Evidencia |
+| --- | --- | --- |
+| Viewport guard < 768 px y recuperación por resize sin recargar | aprobado | `viewport-and-splash.spec.ts` → «blocks below 768px…» |
+| Splash con los 3 estados en orden y desmontaje | aprobado | `viewport-and-splash.spec.ts` → «splash plays the three labels…» |
+| Portada editable (título, subtítulo, tipografía, color, foto) | aprobado | `cover.spec.ts` → «edits title, subtitle…» |
+| Persistencia de portada tras recargar (IndexedDB) | aprobado | `cover.spec.ts` → «persists the edited cover across a reload» |
+| Hasta 4 fotos por página en grid | aprobado | `pages.spec.ts` → «adds a page and accepts exactly four photos» |
+| Límite de 4 fotos: aviso y rechazo del quinto archivo | aprobado | `pages.spec.ts` → «warns and rejects a fifth photo» |
+| Eliminar fotos seleccionadas con confirmación | aprobado | `pages.spec.ts` → «deletes a selected photo» |
+| Páginas: seleccionar, reordenar y eliminar; portada fija sin borrado | aprobado | `pages.spec.ts` → «reorders pages with the keyboard handle…» |
+| Fondo/color (página actual y todas) y persistencia | aprobado | `styles.spec.ts` → «colors the current page, then every page…» |
+| Export PDF de álbum con solo portada (1 página 16:9) | aprobado | `export.spec.ts` → «a cover-only album exports a single 16:9 page» |
+| Export PDF multipágina: nombre y páginas = `pages.length` | aprobado | `export.spec.ts` → «a multi-page album exports its sanitized title…» |
+
+### Comandos ejecutados
+
+- `npx playwright test` → **11 passed** (2.1 m). Spot check posterior: `npx playwright test e2e/styles.spec.ts` → 1 passed.
+- `npx playwright test e2e/pages.spec.ts e2e/viewport-and-splash.spec.ts --repeat-each=2` → **12 passed** (estabilidad de los tests sensibles a tiempos).
+- `npx tsc --noEmit` → sin errores.
+- `npm run build` → compilado correctamente (único warning: «Failed to find font override values for font `Iosevka Charon Mono`», preexistente).
+- `npm run lint` → 0 errores, 1 warning preexistente en `commitlint.config.mjs` (`import/no-anonymous-default-export`).
+
+### Observaciones de producto (no corregidas)
+
+1. Al confirmar la eliminación de una página, Radix cierra el popover del gestor porque el foco queda fuera al desaparecer la fila; hay que reabrirlo. El test lo reabre explícitamente. Requiere decisión de producto sobre mantener el gestor montado.
+2. Los inputs ocultos de `react-dropzone` se anuncian como `button "file upload"` en el árbol de accesibilidad, con texto genérico en inglés en lugar de un nombre en español y contextual.
+3. No se verificó visualmente el PDF (raster con `html2canvas-pro`): se comprueban cantidad de páginas, relación 16:9 y peso, no igualdad pixel a pixel.
