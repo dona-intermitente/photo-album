@@ -90,7 +90,7 @@ function AlbumPdfContentPage({ page }: { page: Page }) {
       )}
     >
       {photos.length > 0 ? (
-        <div className="flex h-full w-full gap-2 p-4">
+        <div className="flex h-full w-full gap-2 p-6">
           {columns.map((columnPhotos, columnIndex) => (
             <div
               key={`column-${columnIndex}`}
